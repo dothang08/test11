@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spot Break-Even & Fee Calculator - Tính Phí & Hòa Vốn Crypto</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            exchange: {
+              bg: '#0b0e14',
+              card: '#131722',
+              cardHover: '#191f2e',
+              input: '#0f131c',
+              border: '#232a3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Tùy chỉnh thanh cuộn và ô nhập số mượt mà */
+    body {
+      background-color: #0b0e14;
+      color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast thông báo copy thành công (thay thế alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-sm font-medium text-emerald-300 shadow-2xl backdrop-blur-md transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
+    <svg class="h-5 w-5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-msg">Đã sao chép giá hòa vốn!</span>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-exchange-border bg-exchange-bg/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-slate-950 shadow-lg shadow-emerald-500/20">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">Spot Break-Even & Fee Pro</h1>
+          <p class="text-xs text-slate-400">Tính phí sàn 2 chiều, giá hòa vốn & kịch bản chốt lời</p>
+        </div>
+      </div>
+
+      <!-- Chuyển tab chức năng -->
+      <div class="flex rounded-xl border border-exchange-border bg-exchange-input p-1">
+        <button id="tab-btn-single" onclick="switchTab('single')" class="rounded-lg bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-400 transition sm:text-sm">
+          Tính Lệnh Đơn
+        </button>
+        <button id="tab-btn-dca" onclick="switchTab('dca')" class="rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200 transition sm:text-sm">
+          Gộp Giá Trung Bình (DCA)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+
+    <!-- ==================== TAB 1: TÍNH LỆNH ĐƠN ==================== -->
+    <section id="panel-single" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+      <!-- Cột Trái: Form Nhập Liệu (5 cột trên desktop) -->
+      <div class="space-y-5 lg:col-span-5">
+        <div class="rounded-2xl border border-exchange-border bg-exchange-card p-5 shadow-xl">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">1. Thông số vào lệnh</h2>
+            <button onclick="resetSingleForm()" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 text-xs font-medium text-slate-400 hover:border-slate-600 hover:text-white transition">
+              Đặt lại mặc định
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Vốn đầu tư (USDT) -->
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="capital" class="text-xs font-medium text-slate-300">Vốn đầu tư (USDT)</label>
+                <span class="text-[11px] text-slate-500">Tổng tiền bỏ ra mua</span>
+              </div>
+              <div class="relative">
+                <input id="capital" type="number" step="any" min="0" value="489" oninput="calculateSingle()"
+                  class="w-full rounded-xl border border-exchange-border bg-exchange-input py-3 pl-3.5 pr-16 font-mono text-base font-semibold text-white outline-none focus:border-emerald-500 transition" />
+                <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">USDT</span>
+              </div>
+              <!-- Nút chọn nhanh vốn -->
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <button type="button" onclick="setVal('capital', 489)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">$489</button>
+                <button type="button" onclick="setVal('capital', 494)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">$494</button>
+                <button type="button" onclick="setVal('capital', 1000)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">$1,000</button>
+                <button type="button" onclick="setVal('capital', 2000)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">$2,000</button>
+              </div>
+            </div>
+
+            <!-- Giá mua (USDT) -->
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="buyPrice" class="text-xs font-medium text-slate-300">Giá mua vào (USDT)</label>
+                <span class="text-[11px] text-slate-500">Entry Price</span>
+              </div>
+              <div class="relative">
+                <input id="buyPrice" type="number" step="any" min="0" value="1365" oninput="calculateSingle()"
+                  class="w-full rounded-xl border border-exchange-border bg-exchange-input py-3 pl-3.5 pr-16 font-mono text-base font-semibold text-white outline-none focus:border-emerald-500 transition" />
+                <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">USDT</span>
+              </div>
+              <!-- Nút gợi ý giá ETH / SOL -->
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <button type="button" onclick="setPresetEntry(1365, 1380)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-amber-500/50 hover:text-amber-300 transition">ETH 1365</button>
+                <button type="button" onclick="setPresetEntry(1390, 1415)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-amber-500/50 hover:text-amber-300 transition">ETH 1390</button>
+                <button type="button" onclick="setPresetEntry(1440, 1470)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-amber-500/50 hover:text-amber-300 transition">ETH 1440</button>
+                <button type="button" onclick="setPresetEntry(58.8, 59.5)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-amber-500/50 hover:text-amber-300 transition">SOL 58.8</button>
+              </div>
+            </div>
+
+            <!-- Mức phí sàn mỗi chiều (%) -->
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="feeRate" class="text-xs font-medium text-slate-300">Phí sàn mỗi chiều (%)</label>
+                <span class="text-[11px] text-amber-400/90">Tính cả chiều Mua & Bán</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 mb-2">
+                <button type="button" id="fee-btn-0.1" onclick="selectFeePreset(0.1)" class="fee-preset-btn rounded-xl border border-emerald-500/60 bg-emerald-500/15 px-2 py-2 text-center transition">
+                  <div class="font-mono text-xs font-bold text-emerald-300">0.10%</div>
+                  <div class="text-[10px] text-slate-400">Chuẩn USDT</div>
+                </button>
+                <button type="button" id="fee-btn-0.075" onclick="selectFeePreset(0.075)" class="fee-preset-btn rounded-xl border border-exchange-border bg-exchange-input px-2 py-2 text-center hover:border-slate-600 transition">
+                  <div class="font-mono text-xs font-bold text-slate-200">0.075%</div>
+                  <div class="text-[10px] text-slate-400">Dùng BNB (-25%)</div>
+                </button>
+                <button type="button" id="fee-btn-0" onclick="selectFeePreset(0)" class="fee-preset-btn rounded-xl border border-exchange-border bg-exchange-input px-2 py-2 text-center hover:border-slate-600 transition">
+                  <div class="font-mono text-xs font-bold text-slate-200">0.00%</div>
+                  <div class="text-[10px] text-slate-400">Maker USDC</div>
+                </button>
+              </div>
+              <div class="relative">
+                <input id="feeRate" type="number" step="0.001" min="0" max="50" value="0.1" oninput="onCustomFeeInput()"
+                  class="w-full rounded-xl border border-exchange-border bg-exchange-input py-2.5 pl-3.5 pr-12 font-mono text-sm font-semibold text-white outline-none focus:border-emerald-500 transition" />
+                <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+              </div>
+            </div>
+
+            <!-- Giá bán dự kiến & Tỷ giá VNĐ -->
+            <div class="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+              <div>
+                <label for="sellPrice" class="mb-1.5 block text-xs font-medium text-slate-300">Giá bán dự kiến (USDT)</label>
+                <div class="relative">
+                  <input id="sellPrice" type="number" step="any" min="0" value="1380" oninput="calculateSingle()"
+                    class="w-full rounded-xl border border-exchange-border bg-exchange-input py-2.5 pl-3 pr-12 font-mono text-sm font-semibold text-white outline-none focus:border-amber-500 transition" />
+                  <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-500">USDT</span>
+                </div>
+              </div>
+
+              <div>
+                <label for="vndRate" class="mb-1.5 block text-xs font-medium text-slate-300">Tỷ giá VNĐ / USDT</label>
+                <div class="relative">
+                  <input id="vndRate" type="number" step="100" min="0" value="26000" oninput="calculateSingle(); calculateDCA();"
+                    class="w-full rounded-xl border border-exchange-border bg-exchange-input py-2.5 pl-3 pr-12 font-mono text-sm font-semibold text-white outline-none focus:border-emerald-500 transition" />
+                  <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-500">VNĐ</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cột Phải: Kết Quả & Bảng Chốt Lời (7 cột trên desktop) -->
+      <div class="space-y-5 lg:col-span-7">
+
+        <!-- Card 1: Giá Hòa Vốn Nổi Bật -->
+        <div class="relative overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-exchange-card via-exchange-card to-emerald-950/25 p-5 shadow-xl sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                GIÁ HÒA VỐN SẠCH (ĐÃ BÙ ĐỦ PHÍ 2 CHIỀU)
+              </div>
+              <div class="mt-3 flex flex-wrap items-baseline gap-3">
+                <span id="res-breakeven-exact" class="font-mono text-3xl font-extrabold tracking-tight text-white sm:text-4xl">$1,367.73</span>
+                <button type="button" onclick="copyText('res-breakeven-exact', 'Đã sao chép giá hòa vốn chính xác!')"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">
+                  <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  Copy
+                </button>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-400">
+                Mốc làm tròn an toàn để đặt Limit bán:
+                <strong id="res-breakeven-safe" class="font-mono text-sm font-bold text-amber-300">$1,368.00</strong>
+                <button type="button" onclick="copyText('res-breakeven-safe', 'Đã sao chép mốc làm tròn an toàn!')" class="ml-1.5 underline decoration-amber-400/50 hover:text-amber-200 text-[11px] text-amber-300/90">Copy mốc tròn</button>
+              </p>
+            </div>
+
+            <!-- Mức tăng cần thiết -->
+            <div class="rounded-xl border border-exchange-border bg-exchange-input/90 px-4 py-3 text-right">
+              <div class="text-[11px] font-medium text-slate-400">Cần tăng tối thiểu</div>
+              <div id="res-diff-usd" class="mt-0.5 font-mono text-base font-bold text-emerald-400">+$2.73</div>
+              <div id="res-diff-pct" class="font-mono text-xs font-semibold text-emerald-300/80">+0.200%</div>
+            </div>
+          </div>
+
+          <!-- 3 Chỉ số vị thế -->
+          <div class="mt-5 grid grid-cols-1 gap-3 border-t border-exchange-border/80 pt-4 sm:grid-cols-3">
+            <div class="rounded-xl bg-exchange-input/70 p-3">
+              <div class="text-[11px] text-slate-400">Số coin mua gộp</div>
+              <div id="res-gross-coins" class="mt-0.5 font-mono text-sm font-bold text-slate-200">0.358242 Coin</div>
+            </div>
+            <div class="rounded-xl bg-exchange-input/70 p-3">
+              <div class="text-[11px] text-slate-400">Coin thực nhận (sau phí mua)</div>
+              <div id="res-net-coins" class="mt-0.5 font-mono text-sm font-bold text-emerald-300">0.357884 Coin</div>
+            </div>
+            <div class="rounded-xl bg-exchange-input/70 p-3">
+              <div class="text-[11px] text-slate-400">Tổng phí sàn 2 chiều (ước tính)</div>
+              <div id="res-total-fees" class="mt-0.5 font-mono text-sm font-bold text-amber-300">~$0.98 (~25,428 đ)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Mô phỏng Kịch bản Bán ở Giá dự kiến -->
+        <div class="rounded-2xl border border-exchange-border bg-exchange-card p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300">2. Kết quả nếu bán ở giá dự kiến</h3>
+            <span id="sim-sell-badge" class="rounded-lg bg-slate-800 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300">Giá bán: $1,380.00</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="rounded-xl border border-exchange-border bg-exchange-input p-3.5">
+              <div class="text-xs text-slate-400">Tiền thực nhận sau phí</div>
+              <div id="sim-net-receive" class="mt-1 font-mono text-lg font-bold text-white">$493.39</div>
+              <div id="sim-sell-fee" class="mt-0.5 text-[11px] text-slate-500">Phí bán: ~$0.49</div>
+            </div>
+
+            <div id="sim-pnl-box" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 sm:col-span-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-300">Lãi / Lỗ ròng thực tế (sau 2 lần phí)</span>
+                <span id="sim-pnl-pct" class="rounded-md bg-emerald-500/20 px-2 py-0.5 font-mono text-xs font-bold text-emerald-300">+0.90%</span>
+              </div>
+              <div class="mt-1 flex flex-wrap items-baseline gap-2.5">
+                <span id="sim-pnl-usd" class="font-mono text-2xl font-extrabold text-emerald-400">+$4.39</span>
+                <span id="sim-pnl-vnd" class="font-mono text-sm font-semibold text-emerald-300/90">(+114,038 VNĐ)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Bảng Mô Phỏng Các Mốc Chốt Lời Nhanh -->
+        <div class="rounded-2xl border border-exchange-border bg-exchange-card p-5 shadow-xl">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300">3. Bảng mốc chốt lời tham khảo</h3>
+              <p class="text-xs text-slate-400">Tự động trừ sạch phí mua + phí bán ở từng mức tăng giá</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-exchange-border">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-exchange-border bg-exchange-input text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <th class="px-3.5 py-2.5">Mức tăng</th>
+                  <th class="px-3.5 py-2.5">Giá bán mục tiêu</th>
+                  <th class="px-3.5 py-2.5">Thu về (sau phí)</th>
+                  <th class="px-3.5 py-2.5 text-right">Lãi ròng (USDT)</th>
+                  <th class="px-3.5 py-2.5 text-right">Quy đổi VNĐ</th>
+                </tr>
+              </thead>
+              <tbody id="tp-table-body" class="divide-y divide-exchange-border/70 font-mono text-xs sm:text-sm">
+                <!-- Render tự động bằng JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TÍNH GIÁ TRUNG BÌNH (DCA) ==================== -->
+    <section id="panel-dca" class="hidden space-y-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+        <!-- Nhập các lệnh DCA -->
+        <div class="rounded-2xl border border-exchange-border bg-exchange-card p-5 shadow-xl lg:col-span-7">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Nhập các lệnh đã mua / dự kiến DCA</h2>
+              <p class="text-xs text-slate-400">Gộp tối đa 4 lệnh để tính giá vốn trung bình thực tế & giá hòa vốn sau phí</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="loadEthDcaPreset()" class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition">
+                Nạp mẫu ETH ($2000 + $489)
+              </button>
+              <button type="button" onclick="addDcaRow()" id="btn-add-dca" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition">
+                + Thêm lệnh
+              </button>
+            </div>
+          </div>
+
+          <div id="dca-rows-container" class="space-y-3">
+            <!-- Các dòng nhập liệu DCA render bằng JS -->
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-exchange-border pt-4">
+            <div class="flex items-center gap-2">
+              <label for="dcaFeeRate" class="text-xs font-medium text-slate-300">Phí sàn mỗi chiều (%):</label>
+              <input id="dcaFeeRate" type="number" step="0.001" min="0" value="0.1" oninput="calculateDCA()"
+                class="w-24 rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1.5 font-mono text-xs font-semibold text-white outline-none focus:border-emerald-500" />
+            </div>
+            <span class="text-[11px] text-slate-500">* Bỏ trống hoặc nhập 0 ở dòng không dùng tới</span>
+          </div>
+        </div>
+
+        <!-- Kết quả tổng hợp DCA -->
+        <div class="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-exchange-card to-emerald-950/20 p-5 shadow-xl lg:col-span-5">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300">Kết quả gộp vị thế (DCA)</h3>
+
+          <div class="mt-4 space-y-3.5">
+            <div class="rounded-xl border border-exchange-border bg-exchange-input/90 p-4">
+              <div class="text-xs text-slate-400">Giá vốn trung bình gộp (chưa tính phí bán)</div>
+              <div id="dca-avg-price" class="mt-1 font-mono text-2xl font-extrabold text-white">$1,429.89</div>
+            </div>
+
+            <div class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-emerald-300">Giá hòa vốn sạch (bù đủ phí mua + bán)</span>
+                <button type="button" onclick="copyText('dca-breakeven-price', 'Đã sao chép giá hòa vốn cụm DCA!')" class="rounded-md border border-emerald-500/30 bg-slate-900/80 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:text-white">Copy</button>
+              </div>
+              <div id="dca-breakeven-price" class="mt-1 font-mono text-3xl font-extrabold text-emerald-400">$1,432.75</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-xl bg-exchange-input/80 p-3">
+                <div class="text-[11px] text-slate-400">Tổng vốn bỏ ra</div>
+                <div id="dca-total-capital" class="mt-0.5 font-mono text-sm font-bold text-white">$2,489.00</div>
+              </div>
+              <div class="rounded-xl bg-exchange-input/80 p-3">
+                <div class="text-[11px] text-slate-400">Tổng coin thực nhận</div>
+                <div id="dca-total-coins" class="mt-0.5 font-mono text-sm font-bold text-emerald-300">1.738956 Coin</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== KHỞI TẠO DỮ LIỆU MẶC ĐỊNH ====================
+    let dcaOrders = [
+      { capital: 2000, price: 1440 },
+      { capital: 489, price: 1390 }
+    ];
+    let toastTimer = null;
+
+    // ==================== TIỆN ÍCH ĐỊNH DẠNG SỐ ====================
+    function formatPrice(num) {
+      if (!isFinite(num) || isNaN(num)) return '$0.00';
+      if (num === 0) return '$0.00';
+      if (num < 1) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+      if (num < 100) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+      return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatSignedUSD(num) {
+      if (!isFinite(num) || isNaN(num)) return '$0.00';
+      const sign = num >= 0 ? '+' : '-';
+      return sign + '$' + Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatVND(num) {
+      if (!isFinite(num) || isNaN(num)) return '0 đ';
+      const sign = num > 0 ? '+' : (num < 0 ? '-' : '');
+      return sign + Math.round(Math.abs(num)).toLocaleString('vi-VN') + ' đ';
+    }
+
+    function formatCoin(num) {
+      if (!isFinite(num) || isNaN(num)) return '0 Coin';
+      return num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 }) + ' Coin';
+    }
+
+    // ==================== CHUYỂN TAB ====================
+    function switchTab(tab) {
+      const panelSingle = document.getElementById('panel-single');
+      const panelDca = document.getElementById('panel-dca');
+      const btnSingle = document.getElementById('tab-btn-single');
+      const btnDca = document.getElementById('tab-btn-dca');
+
+      if (tab === 'single') {
+        panelSingle.classList.remove('hidden');
+        panelDca.classList.add('hidden');
+        btnSingle.className = 'rounded-lg bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-400 transition sm:text-sm';
+        btnDca.className = 'rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200 transition sm:text-sm';
+      } else {
+        panelSingle.classList.add('hidden');
+        panelDca.classList.remove('hidden');
+        btnDca.className = 'rounded-lg bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-400 transition sm:text-sm';
+        btnSingle.className = 'rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200 transition sm:text-sm';
+        renderDcaRows();
+        calculateDCA();
+      }
+    }
+
+    // ==================== CÁC NÚT CHỌN NHANH LỆNH ĐƠN ====================
+    function setVal(id, val) {
+      document.getElementById(id).value = val;
+      calculateSingle();
+    }
+
+    function setPresetEntry(entry, targetSell) {
+      document.getElementById('buyPrice').value = entry;
+      document.getElementById('sellPrice').value = targetSell;
+      calculateSingle();
+    }
+
+    function selectFeePreset(rate) {
+      document.getElementById('feeRate').value = rate;
+      updateFeePresetHighlight(rate);
+      calculateSingle();
+    }
+
+    function onCustomFeeInput() {
+      const val = parseFloat(document.getElementById('feeRate').value);
+      updateFeePresetHighlight(val);
+      calculateSingle();
+    }
+
+    function updateFeePresetHighlight(rate) {
+      const presets = [0.1, 0.075, 0];
+      presets.forEach(p => {
+        const btn = document.getElementById('fee-btn-' + p);
+        if (!btn) return;
+        if (Math.abs(rate - p) < 0.00001) {
+          btn.className = 'fee-preset-btn rounded-xl border border-emerald-500/60 bg-emerald-500/15 px-2 py-2 text-center transition';
+          btn.children[0].className = 'font-mono text-xs font-bold text-emerald-300';
+        } else {
+          btn.className = 'fee-preset-btn rounded-xl border border-exchange-border bg-exchange-input px-2 py-2 text-center hover:border-slate-600 transition';
+          btn.children[0].className = 'font-mono text-xs font-bold text-slate-200';
+        }
+      });
+    }
+
+    function resetSingleForm() {
+      document.getElementById('capital').value = 489;
+      document.getElementById('buyPrice').value = 1365;
+      document.getElementById('feeRate').value = 0.1;
+      document.getElementById('sellPrice').value = 1380;
+      document.getElementById('vndRate').value = 26000;
+      updateFeePresetHighlight(0.1);
+      calculateSingle();
+    }
+
+    // ==================== TÍNH TOÁN CHÍNH (LỆNH ĐƠN) ====================
+    function calculateSingle() {
+      try {
+        const capital = Math.max(0, parseFloat(document.getElementById('capital').value) || 0);
+        const buyPrice = Math.max(0, parseFloat(document.getElementById('buyPrice').value) || 0);
+        const feePct = Math.max(0, Math.min(99, parseFloat(document.getElementById('feeRate').value) || 0));
+        const sellPrice = Math.max(0, parseFloat(document.getElementById('sellPrice').value) || 0);
+        const vndRate = Math.max(0, parseFloat(document.getElementById('vndRate').value) || 26000);
+
+        const fee = feePct / 100;
+
+        if (capital <= 0 || buyPrice <= 0) {
+          document.getElementById('res-breakeven-exact').textContent = '$0.00';
+          document.getElementById('res-breakeven-safe').textContent = '$0.00';
+          document.getElementById('res-diff-usd').textContent = '+$0.00';
+          document.getElementById('res-diff-pct').textContent = '+0.000%';
+          document.getElementById('res-gross-coins').textContent = '0 Coin';
+          document.getElementById('res-net-coins').textContent = '0 Coin';
+          document.getElementById('res-total-fees').textContent = '~$0.00';
+          document.getElementById('tp-table-body').innerHTML = '';
+          return;
+        }
+
+        // Công thức chuẩn xác:
+        // Số coin mua gộp = Vốn / Giá mua
+        const grossCoins = capital / buyPrice;
+        // Số coin thực nhận sau phí mua = grossCoins * (1 - fee)
+        const netCoins = grossCoins * (1 - fee);
+        // Giá hòa vốn = Giá mua / ((1 - fee)^2)
+        const breakevenExact = buyPrice / Math.pow(1 - fee, 2);
+
+        // Làm tròn an toàn lên trên tùy độ lớn của giá
+        let breakevenSafe = breakevenExact;
+        if (breakevenExact >= 100) {
+          breakevenSafe = Math.ceil(breakevenExact * 10) / 10; // Làm tròn lên 0.1 (ví dụ 1367.73 -> 1367.8)
+        } else if (breakevenExact >= 1) {
+          breakevenSafe = Math.ceil(breakevenExact * 100) / 100;
+        } else {
+          breakevenSafe = Math.ceil(breakevenExact * 10000) / 10000;
+        }
+
+        const diffUsd = breakevenExact - buyPrice;
+        const diffPct = ((breakevenExact / buyPrice) - 1) * 100;
+
+        // Phí mua tính ra USDT + phí bán tại điểm hòa vốn
+        const buyFeeUsd = capital * fee;
+        const sellFeeAtBeUsd = (netCoins * breakevenExact) * fee;
+        const totalFeesUsd = buyFeeUsd + sellFeeAtBeUsd;
+
+        // Cập nhật UI thẻ Hòa Vốn
+        document.getElementById('res-breakeven-exact').textContent = formatPrice(breakevenExact);
+        document.getElementById('res-breakeven-safe').textContent = formatPrice(breakevenSafe);
+        document.getElementById('res-diff-usd').textContent = '+' + formatPrice(diffUsd);
+        document.getElementById('res-diff-pct').textContent = '+' + diffPct.toFixed(3) + '%';
+        document.getElementById('res-gross-coins').textContent = formatCoin(grossCoins);
+        document.getElementById('res-net-coins').textContent = formatCoin(netCoins);
+        document.getElementById('res-total-fees').textContent = `~${formatPrice(totalFeesUsd)} (${formatVND(totalFeesUsd * vndRate).replace('+', '~')})`;
+
+        // Mô phỏng bán ở giá dự kiến
+        document.getElementById('sim-sell-badge').textContent = 'Giá bán: ' + formatPrice(sellPrice);
+        const grossSellUsd = netCoins * sellPrice;
+        const sellFeeUsd = grossSellUsd * fee;
+        const netReceiveUsd = grossSellUsd - sellFeeUsd;
+        const netPnlUsd = netReceiveUsd - capital;
+        const netPnlPct = (netPnlUsd / capital) * 100;
+        const netPnlVnd = netPnlUsd * vndRate;
+
+        document.getElementById('sim-net-receive').textContent = formatPrice(netReceiveUsd);
+        document.getElementById('sim-sell-fee').textContent = 'Phí bán: ~' + formatPrice(sellFeeUsd);
+        document.getElementById('sim-pnl-usd').textContent = formatSignedUSD(netPnlUsd);
+        document.getElementById('sim-pnl-vnd').textContent = `(${formatVND(netPnlVnd)})`;
+        document.getElementById('sim-pnl-pct').textContent = (netPnlPct >= 0 ? '+' : '') + netPnlPct.toFixed(2) + '%';
+
+        // Đổi màu xanh/đỏ theo lãi hoặc lỗ
+        const pnlBox = document.getElementById('sim-pnl-box');
+        const pnlUsdEl = document.getElementById('sim-pnl-usd');
+        const pnlVndEl = document.getElementById('sim-pnl-vnd');
+        const pnlPctEl = document.getElementById('sim-pnl-pct');
+
+        if (netPnlUsd >= 0) {
+          pnlBox.className = 'rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 sm:col-span-2';
+          pnlUsdEl.className = 'font-mono text-2xl font-extrabold text-emerald-400';
+          pnlVndEl.className = 'font-mono text-sm font-semibold text-emerald-300/90';
+          pnlPctEl.className = 'rounded-md bg-emerald-500/20 px-2 py-0.5 font-mono text-xs font-bold text-emerald-300';
+        } else {
+          pnlBox.className = 'rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 sm:col-span-2';
+          pnlUsdEl.className = 'font-mono text-2xl font-extrabold text-rose-400';
+          pnlVndEl.className = 'font-mono text-sm font-semibold text-rose-300/90';
+          pnlPctEl.className = 'rounded-md bg-rose-500/20 px-2 py-0.5 font-mono text-xs font-bold text-rose-300';
+        }
+
+        // Render bảng các mốc chốt lời nhanh
+        const tpSteps = [0.5, 1.0, 1.5, 2.0, 3.0, 5.0];
+        const tbody = document.getElementById('tp-table-body');
+        tbody.innerHTML = tpSteps.map(stepPct => {
+          const targetPrice = buyPrice * (1 + stepPct / 100);
+          const receiveNet = (netCoins * targetPrice) * (1 - fee);
+          const profitUsd = receiveNet - capital;
+          const profitVnd = profitUsd * vndRate;
+          const isPositive = profitUsd >= 0;
+
+          return `
+            <tr class="hover:bg-exchange-cardHover transition">
+              <td class="px-3.5 py-2.5 font-semibold text-amber-300">+${stepPct.toFixed(1)}%</td>
+              <td class="px-3.5 py-2.5 text-white">${formatPrice(targetPrice)}</td>
+              <td class="px-3.5 py-2.5 text-slate-300">${formatPrice(receiveNet)}</td>
+              <td class="px-3.5 py-2.5 text-right font-bold ${isPositive ? 'text-emerald-400' : 'text-rose-400'}">${formatSignedUSD(profitUsd)}</td>
+              <td class="px-3.5 py-2.5 text-right ${isPositive ? 'text-emerald-300/90' : 'text-rose-300/90'}">${formatVND(profitVnd)}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Lỗi tính toán lệnh đơn:', err);
+      }
+    }
+
+    // ==================== CÔNG CỤ PHỤ: TÍNH GIÁ TRUNG BÌNH (DCA) ====================
+    function renderDcaRows() {
+      const container = document.getElementById('dca-rows-container');
+      container.innerHTML = dcaOrders.map((order, idx) => `
+        <div class="grid grid-cols-12 items-end gap-2.5 rounded-xl border border-exchange-border bg-exchange-input p-3">
+          <div class="col-span-5">
+            <label class="mb-1 block text-[11px] text-slate-400">Lệnh ${idx + 1} - Vốn (USDT)</label>
+            <input type="number" step="any" min="0" value="${order.capital}" oninput="updateDcaOrder(${idx}, 'capital', this.value)"
+              class="w-full rounded-lg border border-exchange-border bg-exchange-card px-3 py-2 font-mono text-sm font-semibold text-white outline-none focus:border-emerald-500" />
+          </div>
+          <div class="col-span-5">
+            <label class="mb-1 block text-[11px] text-slate-400">Giá mua (USDT)</label>
+            <input type="number" step="any" min="0" value="${order.price}" oninput="updateDcaOrder(${idx}, 'price', this.value)"
+              class="w-full rounded-lg border border-exchange-border bg-exchange-card px-3 py-2 font-mono text-sm font-semibold text-white outline-none focus:border-amber-500" />
+          </div>
+          <div class="col-span-2 flex justify-end">
+            ${dcaOrders.length > 2 ? `
+              <button type="button" onclick="removeDcaRow(${idx})" title="Xóa lệnh"
+                class="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-400 hover:bg-rose-500/20 transition">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            ` : `<span class="py-2 text-[11px] text-slate-600">#${idx + 1}</span>`}
+          </div>
+        </div>
+      `).join('');
+
+      const addBtn = document.getElementById('btn-add-dca');
+      if (dcaOrders.length >= 4) {
+        addBtn.classList.add('opacity-40', 'pointer-events-none');
+      } else {
+        addBtn.classList.remove('opacity-40', 'pointer-events-none');
+      }
+    }
+
+    function updateDcaOrder(idx, field, val) {
+      dcaOrders[idx][field] = Math.max(0, parseFloat(val) || 0);
+      calculateDCA();
+    }
+
+    function addDcaRow() {
+      if (dcaOrders.length >= 4) return;
+      dcaOrders.push({ capital: 489, price: 1365 });
+      renderDcaRows();
+      calculateDCA();
+    }
+
+    function removeDcaRow(idx) {
+      if (dcaOrders.length <= 2) return;
+      dcaOrders.splice(idx, 1);
+      renderDcaRows();
+      calculateDCA();
+    }
+
+    function loadEthDcaPreset() {
+      dcaOrders = [
+        { capital: 2000, price: 1440 },
+        { capital: 489, price: 1390 }
+      ];
+      renderDcaRows();
+      calculateDCA();
+    }
+
+    function calculateDCA() {
+      try {
+        const feePct = Math.max(0, Math.min(99, parseFloat(document.getElementById('dcaFeeRate').value) || 0));
+        const fee = feePct / 100;
+
+        let totalCapital = 0;
+        let totalGrossCoins = 0;
+        let totalNetCoins = 0;
+
+        dcaOrders.forEach(o => {
+          if (o.capital > 0 && o.price > 0) {
+            totalCapital += o.capital;
+            const gross = o.capital / o.price;
+            totalGrossCoins += gross;
+            totalNetCoins += gross * (1 - fee);
+          }
+        });
+
+        if (totalCapital <= 0 || totalGrossCoins <= 0) {
+          document.getElementById('dca-avg-price').textContent = '$0.00';
+          document.getElementById('dca-breakeven-price').textContent = '$0.00';
+          document.getElementById('dca-total-capital').textContent = '$0.00';
+          document.getElementById('dca-total-coins').textContent = '0 Coin';
+          return;
+        }
+
+        // Giá trung bình gộp (chưa tính phí bán)
+        const avgEntryPrice = totalCapital / totalGrossCoins;
+        // Giá hòa vốn sạch sau phí mua + phí bán = Tổng vốn / (Tổng coin thực nhận * (1 - fee))
+        const breakevenDcaPrice = totalCapital / (totalNetCoins * (1 - fee));
+
+        document.getElementById('dca-avg-price').textContent = formatPrice(avgEntryPrice);
+        document.getElementById('dca-breakeven-price').textContent = formatPrice(breakevenDcaPrice);
+        document.getElementById('dca-total-capital').textContent = formatPrice(totalCapital);
+        document.getElementById('dca-total-coins').textContent = formatCoin(totalNetCoins);
+      } catch (err) {
+        console.error('Lỗi tính toán DCA:', err);
+      }
+    }
+
+    // ==================== SAO CHÉP CLIPBOARD (TƯƠNG THÍCH IFRAME) ====================
+    function copyText(elementId, message) {
+      const rawText = document.getElementById(elementId).textContent || '';
+      const cleanNumber = rawText.replace(/[$,]/g, '').trim();
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = cleanNumber;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${message} (${cleanNumber})`);
+      } catch (e) {
+        showToast('Không thể sao chép tự động');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2400);
+    }
+
+    // Khởi chạy tính toán lần đầu
+    window.addEventListener('DOMContentLoaded', () => {
+      calculateSingle();
+      renderDcaRows();
+      calculateDCA();
+    });
+  </script>
+</body>
+</html>
