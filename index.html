@@ -103,6 +103,28 @@
           </div>
 
           <div class="space-y-4">
+            <!-- Chọn đồng Coin (ETH / SOL / Tùy chỉnh) -->
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label class="text-xs font-medium text-slate-300">Chọn đồng Coin giao dịch</label>
+                <span id="coin-precision-hint" class="text-[11px] text-emerald-400/90">Hiển thị: 2 số lẻ giá • 5 số lẻ ETH</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" id="coin-btn-ETH" onclick="selectCoin('ETH')" class="coin-select-btn rounded-xl border border-emerald-500/60 bg-emerald-500/15 px-3 py-2 text-center transition">
+                  <div class="font-mono text-xs font-bold text-emerald-300">ETH</div>
+                  <div class="text-[10px] text-slate-400">Ethereum</div>
+                </button>
+                <button type="button" id="coin-btn-SOL" onclick="selectCoin('SOL')" class="coin-select-btn rounded-xl border border-exchange-border bg-exchange-input px-3 py-2 text-center hover:border-slate-600 transition">
+                  <div class="font-mono text-xs font-bold text-slate-200">SOL</div>
+                  <div class="text-[10px] text-slate-400">Solana</div>
+                </button>
+                <button type="button" id="coin-btn-CUSTOM" onclick="selectCoin('CUSTOM')" class="coin-select-btn rounded-xl border border-exchange-border bg-exchange-input px-3 py-2 text-center hover:border-slate-600 transition">
+                  <div class="font-mono text-xs font-bold text-slate-200">Tùy chỉnh</div>
+                  <div class="text-[10px] text-slate-400">Coin khác</div>
+                </button>
+              </div>
+            </div>
+
             <!-- Vốn đầu tư (USDT) -->
             <div>
               <div class="mb-1.5 flex items-center justify-between">
@@ -120,6 +142,27 @@
                 <button type="button" onclick="setVal('capital', 494)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">$494</button>
                 <button type="button" onclick="setVal('capital', 1000)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">$1,000</button>
                 <button type="button" onclick="setVal('capital', 2000)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">$2,000</button>
+              </div>
+            </div>
+
+            <!-- Giá mua (USDT) -->
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="buyPrice" class="text-xs font-medium text-slate-300">Giá mua vào (USDT)</label>
+                <span class="text-[11px] text-slate-500">Entry Price</span>
+              </div>
+              <div class="relative">
+                <input id="buyPrice" type="number" step="any" min="0" value="1365" oninput="calculateSingle()"
+                  class="w-full rounded-xl border border-exchange-border bg-exchange-input py-3 pl-3.5 pr-16 font-mono text-base font-semibold text-white outline-none focus:border-emerald-500 transition" />
+                <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">USDT</span>
+              </div>
+              <!-- Nút gợi ý giá ETH / SOL -->
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <button type="button" onclick="applyTradePreset('SOL', 494, 58.80, 59.50)" class="rounded-lg border border-purple-500/30 bg-exchange-input px-2.5 py-1 font-mono text-xs text-purple-300 hover:border-purple-400 transition">SOL 58.80</button>
+                <button type="button" onclick="applyTradePreset('SOL', null, 58.10, 59.00)" class="rounded-lg border border-purple-500/30 bg-exchange-input px-2.5 py-1 font-mono text-xs text-purple-300 hover:border-purple-400 transition">SOL 58.10</button>
+                <button type="button" onclick="applyTradePreset('ETH', null, 1365, 1380)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-amber-500/50 hover:text-amber-300 transition">ETH 1365</button>
+                <button type="button" onclick="applyTradePreset('ETH', null, 1390, 1415)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-amber-500/50 hover:text-amber-300 transition">ETH 1390</button>
+                <button type="button" onclick="applyTradePreset('ETH', null, 1440, 1470)" class="rounded-lg border border-exchange-border bg-exchange-input px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-amber-500/50 hover:text-amber-300 transition">ETH 1440</button>
               </div>
             </div>
 
@@ -233,12 +276,12 @@
           <!-- 3 Chỉ số vị thế -->
           <div class="mt-5 grid grid-cols-1 gap-3 border-t border-exchange-border/80 pt-4 sm:grid-cols-3">
             <div class="rounded-xl bg-exchange-input/70 p-3">
-              <div class="text-[11px] text-slate-400">Số coin mua gộp</div>
-              <div id="res-gross-coins" class="mt-0.5 font-mono text-sm font-bold text-slate-200">0.358242 Coin</div>
+              <div class="text-[11px] text-slate-400">Số lượng mua gộp</div>
+              <div id="res-gross-coins" class="mt-0.5 font-mono text-sm font-bold text-slate-200">0.35824 ETH</div>
             </div>
             <div class="rounded-xl bg-exchange-input/70 p-3">
-              <div class="text-[11px] text-slate-400">Coin thực nhận (sau phí mua)</div>
-              <div id="res-net-coins" class="mt-0.5 font-mono text-sm font-bold text-emerald-300">0.357884 Coin</div>
+              <div class="text-[11px] text-slate-400">Thực nhận (sau phí mua)</div>
+              <div id="res-net-coins" class="mt-0.5 font-mono text-sm font-bold text-emerald-300">0.35788 ETH</div>
             </div>
             <div class="rounded-xl bg-exchange-input/70 p-3">
               <div class="text-[11px] text-slate-400">Tổng phí sàn 2 chiều (ước tính)</div>
@@ -315,9 +358,12 @@
               <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Nhập các lệnh đã mua / dự kiến DCA</h2>
               <p class="text-xs text-slate-400">Gộp tối đa 4 lệnh để tính giá vốn trung bình thực tế & giá hòa vốn sau phí</p>
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <button type="button" onclick="loadEthDcaPreset()" class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition">
-                Nạp mẫu ETH ($2000 + $489)
+                Mẫu ETH ($2000 + $489)
+              </button>
+              <button type="button" onclick="loadSolDcaPreset()" class="rounded-lg border border-purple-500/40 bg-purple-500/10 px-3 py-1.5 text-xs font-semibold text-purple-300 hover:bg-purple-500/20 transition">
+                Mẫu SOL ($494 @ 58.8)
               </button>
               <button type="button" onclick="addDcaRow()" id="btn-add-dca" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition">
                 + Thêm lệnh
@@ -377,16 +423,50 @@
 
   <script>
     // ==================== KHỞI TẠO DỮ LIỆU MẶC ĐỊNH ====================
+    let selectedCoin = 'ETH'; // 'ETH' | 'SOL' | 'CUSTOM'
+    let dcaCoinSymbol = 'ETH';
     let dcaOrders = [
       { capital: 2000, price: 1440 },
       { capital: 489, price: 1390 }
     ];
     let toastTimer = null;
 
+    const COIN_CONFIG = {
+      ETH: {
+        symbol: 'ETH',
+        priceDecimals: 2,
+        qtyDecimals: 5,
+        defaultCapital: 489,
+        defaultBuy: 1365,
+        defaultSell: 1380,
+        hint: 'Hiển thị: 2 số lẻ giá • 5 số lẻ ETH'
+      },
+      SOL: {
+        symbol: 'SOL',
+        priceDecimals: 2,
+        qtyDecimals: 4,
+        defaultCapital: 494,
+        defaultBuy: 58.80,
+        defaultSell: 59.50,
+        hint: 'Hiển thị: 2 số lẻ giá • 4 số lẻ SOL'
+      },
+      CUSTOM: {
+        symbol: 'Coin',
+        priceDecimals: 4,
+        qtyDecimals: 4,
+        defaultCapital: 500,
+        defaultBuy: 10,
+        defaultSell: 10.5,
+        hint: 'Hiển thị: tối đa 4 số lẻ giá & số lượng'
+      }
+    };
+
     // ==================== TIỆN ÍCH ĐỊNH DẠNG SỐ ====================
-    function formatPrice(num) {
-      if (!isFinite(num) || isNaN(num)) return '$0.00';
-      if (num === 0) return '$0.00';
+    function formatPrice(num, coinMode = selectedCoin) {
+      if (!isFinite(num) || isNaN(num) || num === 0) return '$0.00';
+      if (coinMode === 'ETH' || coinMode === 'SOL') {
+        return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
       if (num < 1) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
       if (num < 100) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
       return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -404,36 +484,57 @@
       return sign + Math.round(Math.abs(num)).toLocaleString('vi-VN') + ' đ';
     }
 
-    function formatCoin(num) {
-      if (!isFinite(num) || isNaN(num)) return '0 Coin';
-      return num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 }) + ' Coin';
+    function formatCoin(num, coinMode = selectedCoin) {
+      const cfg = COIN_CONFIG[coinMode] || COIN_CONFIG.CUSTOM;
+      if (!isFinite(num) || isNaN(num)) return `0 ${cfg.symbol}`;
+      return num.toLocaleString('en-US', {
+        minimumFractionDigits: Math.min(2, cfg.qtyDecimals),
+        maximumFractionDigits: cfg.qtyDecimals
+      }) + ' ' + cfg.symbol;
     }
 
-    // ==================== CHUYỂN TAB ====================
-    function switchTab(tab) {
-      const panelSingle = document.getElementById('panel-single');
-      const panelDca = document.getElementById('panel-dca');
-      const btnSingle = document.getElementById('tab-btn-single');
-      const btnDca = document.getElementById('tab-btn-dca');
+    // ==================== CHỌN ĐỒNG COIN & NẠP NHANH KÈO ====================
+    function updateCoinButtonsUI(coin) {
+      ['ETH', 'SOL', 'CUSTOM'].forEach(c => {
+        const btn = document.getElementById('coin-btn-' + c);
+        if (!btn) return;
+        if (c === coin) {
+          const activeColor = c === 'SOL'
+            ? 'border-purple-500/60 bg-purple-500/15'
+            : 'border-emerald-500/60 bg-emerald-500/15';
+          const textColor = c === 'SOL' ? 'text-purple-300' : 'text-emerald-300';
+          btn.className = `coin-select-btn rounded-xl border ${activeColor} px-3 py-2 text-center transition`;
+          btn.children[0].className = `font-mono text-xs font-bold ${textColor}`;
+        } else {
+          btn.className = 'coin-select-btn rounded-xl border border-exchange-border bg-exchange-input px-3 py-2 text-center hover:border-slate-600 transition';
+          btn.children[0].className = 'font-mono text-xs font-bold text-slate-200';
+        }
+      });
+      const cfg = COIN_CONFIG[coin] || COIN_CONFIG.CUSTOM;
+      const hintEl = document.getElementById('coin-precision-hint');
+      if (hintEl) hintEl.textContent = cfg.hint;
+    }
 
-      if (tab === 'single') {
-        panelSingle.classList.remove('hidden');
-        panelDca.classList.add('hidden');
-        btnSingle.className = 'rounded-lg bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-400 transition sm:text-sm';
-        btnDca.className = 'rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200 transition sm:text-sm';
-      } else {
-        panelSingle.classList.add('hidden');
-        panelDca.classList.remove('hidden');
-        btnDca.className = 'rounded-lg bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-400 transition sm:text-sm';
-        btnSingle.className = 'rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200 transition sm:text-sm';
-        renderDcaRows();
-        calculateDCA();
+    function selectCoin(coin, populateDefaults = true) {
+      selectedCoin = coin;
+      updateCoinButtonsUI(coin);
+      if (populateDefaults && COIN_CONFIG[coin]) {
+        const cfg = COIN_CONFIG[coin];
+        document.getElementById('capital').value = cfg.defaultCapital;
+        document.getElementById('buyPrice').value = cfg.defaultBuy;
+        document.getElementById('sellPrice').value = cfg.defaultSell;
       }
+      calculateSingle();
     }
 
-    // ==================== CÁC NÚT CHỌN NHANH LỆNH ĐƠN ====================
-    function setVal(id, val) {
-      document.getElementById(id).value = val;
+    function applyTradePreset(coin, capitalVal, entryPrice, targetSellPrice) {
+      selectedCoin = coin;
+      updateCoinButtonsUI(coin);
+      if (capitalVal !== null && capitalVal !== undefined) {
+        document.getElementById('capital').value = capitalVal;
+      }
+      document.getElementById('buyPrice').value = entryPrice;
+      document.getElementById('sellPrice').value = targetSellPrice;
       calculateSingle();
     }
 
@@ -471,10 +572,11 @@
     }
 
     function resetSingleForm() {
-      document.getElementById('capital').value = 489;
-      document.getElementById('buyPrice').value = 1365;
+      const cfg = COIN_CONFIG[selectedCoin] || COIN_CONFIG.ETH;
+      document.getElementById('capital').value = cfg.defaultCapital;
+      document.getElementById('buyPrice').value = cfg.defaultBuy;
       document.getElementById('feeRate').value = 0.1;
-      document.getElementById('sellPrice').value = 1380;
+      document.getElementById('sellPrice').value = cfg.defaultSell;
       document.getElementById('vndRate').value = 26000;
       updateFeePresetHighlight(0.1);
       calculateSingle();
@@ -496,8 +598,8 @@
           document.getElementById('res-breakeven-safe').textContent = '$0.00';
           document.getElementById('res-diff-usd').textContent = '+$0.00';
           document.getElementById('res-diff-pct').textContent = '+0.000%';
-          document.getElementById('res-gross-coins').textContent = '0 Coin';
-          document.getElementById('res-net-coins').textContent = '0 Coin';
+          document.getElementById('res-gross-coins').textContent = formatCoin(0);
+          document.getElementById('res-net-coins').textContent = formatCoin(0);
           document.getElementById('res-total-fees').textContent = '~$0.00';
           document.getElementById('tp-table-body').innerHTML = '';
           return;
@@ -514,9 +616,9 @@
         // Làm tròn an toàn lên trên tùy độ lớn của giá
         let breakevenSafe = breakevenExact;
         if (breakevenExact >= 100) {
-          breakevenSafe = Math.ceil(breakevenExact * 10) / 10; // Làm tròn lên 0.1 (ví dụ 1367.73 -> 1367.8)
+          breakevenSafe = Math.ceil(breakevenExact * 10) / 10; // Ví dụ 1367.73 -> 1367.80
         } else if (breakevenExact >= 1) {
-          breakevenSafe = Math.ceil(breakevenExact * 100) / 100;
+          breakevenSafe = Math.ceil(breakevenExact * 20) / 20; // Làm tròn lên bội số 0.05 (ví dụ 58.917 -> 58.95)
         } else {
           breakevenSafe = Math.ceil(breakevenExact * 10000) / 10000;
         }
@@ -639,7 +741,10 @@
 
     function addDcaRow() {
       if (dcaOrders.length >= 4) return;
-      dcaOrders.push({ capital: 489, price: 1365 });
+      const defaultNext = dcaCoinSymbol === 'SOL'
+        ? { capital: 300, price: 54.00 }
+        : { capital: 489, price: 1365 };
+      dcaOrders.push(defaultNext);
       renderDcaRows();
       calculateDCA();
     }
@@ -652,9 +757,20 @@
     }
 
     function loadEthDcaPreset() {
+      dcaCoinSymbol = 'ETH';
       dcaOrders = [
         { capital: 2000, price: 1440 },
         { capital: 489, price: 1390 }
+      ];
+      renderDcaRows();
+      calculateDCA();
+    }
+
+    function loadSolDcaPreset() {
+      dcaCoinSymbol = 'SOL';
+      dcaOrders = [
+        { capital: 494, price: 58.80 },
+        { capital: 300, price: 54.00 }
       ];
       renderDcaRows();
       calculateDCA();
@@ -682,7 +798,7 @@
           document.getElementById('dca-avg-price').textContent = '$0.00';
           document.getElementById('dca-breakeven-price').textContent = '$0.00';
           document.getElementById('dca-total-capital').textContent = '$0.00';
-          document.getElementById('dca-total-coins').textContent = '0 Coin';
+          document.getElementById('dca-total-coins').textContent = formatCoin(0, dcaCoinSymbol);
           return;
         }
 
@@ -691,10 +807,10 @@
         // Giá hòa vốn sạch sau phí mua + phí bán = Tổng vốn / (Tổng coin thực nhận * (1 - fee))
         const breakevenDcaPrice = totalCapital / (totalNetCoins * (1 - fee));
 
-        document.getElementById('dca-avg-price').textContent = formatPrice(avgEntryPrice);
-        document.getElementById('dca-breakeven-price').textContent = formatPrice(breakevenDcaPrice);
-        document.getElementById('dca-total-capital').textContent = formatPrice(totalCapital);
-        document.getElementById('dca-total-coins').textContent = formatCoin(totalNetCoins);
+        document.getElementById('dca-avg-price').textContent = formatPrice(avgEntryPrice, dcaCoinSymbol);
+        document.getElementById('dca-breakeven-price').textContent = formatPrice(breakevenDcaPrice, dcaCoinSymbol);
+        document.getElementById('dca-total-capital').textContent = formatPrice(totalCapital, dcaCoinSymbol);
+        document.getElementById('dca-total-coins').textContent = formatCoin(totalNetCoins, dcaCoinSymbol);
       } catch (err) {
         console.error('Lỗi tính toán DCA:', err);
       }
